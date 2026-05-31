@@ -128,8 +128,7 @@ public class Main {
             ArrayList<String> hand = hands.get(currentPlayer);
 
             if (!quiet) {
-                System.out.println("\nUp card: " + upCard + (calledColor.equals("") ? "" : " called " + calledColor));
-                System.out.println(name + " hand: " + join(hand));
+                ConsoleUI.showTurn(upCard, calledColor, name, hand);
             }
 
             int chosen = -1;
