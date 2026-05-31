@@ -481,6 +481,10 @@ public class Main {
         if (isLegal("G9", "R9", "")) passed++; else fail("same number");
         if (isLegal("B3", "W", "B")) passed++; else fail("called color");
         if (!isLegal("B3", "R9", "")) passed++; else fail("illegal mismatch");
+        if (isLegal("YS", "RS", "")) passed++; else fail("same action skip");
+        if (isLegal("BR", "GR", "")) passed++; else fail("same action reverse");
+        if (isLegal("G+2", "R+2", "")) passed++; else fail("same action draw two");
+        if (isLegal("W4", "R9", "")) passed++; else fail("wild draw four legal");
 
         ArrayList<String> h = new ArrayList<String>();
         h.add("B3");
