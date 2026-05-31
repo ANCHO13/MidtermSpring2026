@@ -354,7 +354,7 @@ public class Main {
             if (input.equals("B")) {
                 return "B";
             }
-            System.out.println("Bad color.");
+            ConsoleUI.showBadColor();
         }
     }
 

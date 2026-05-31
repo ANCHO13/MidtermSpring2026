@@ -5,4 +5,9 @@ public class ConsoleUI {
         System.out.println("\nUp card: " + upCard + (calledColor.equals("") ? "" : " called " + calledColor));
         System.out.println(playerName + " hand: " + Main.join(hand));
     }
+
+    public static void showBadColor() {
+        System.out.println("Bad color.");
+    }
+
 }
