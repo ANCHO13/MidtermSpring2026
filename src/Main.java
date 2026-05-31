@@ -477,6 +477,9 @@ public class Main {
         if (color("R5").equals("R")) passed++; else fail("color R5");
         if (rank("G+2").equals("DRAW_TWO")) passed++; else fail("rank +2");
         if (points("W4") == 50) passed++; else fail("wild points");
+        if (points("R5") == 5) passed++; else fail("number points");
+        if (points("YS") == 20) passed++; else fail("skip points");
+        if (points("G+2") == 20) passed++; else fail("draw two points");
         if (isLegal("R2", "R9", "")) passed++; else fail("same color");
         if (isLegal("G9", "R9", "")) passed++; else fail("same number");
         if (isLegal("B3", "W", "B")) passed++; else fail("called color");
