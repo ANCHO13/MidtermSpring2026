@@ -3,8 +3,24 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
+import java.util.logging.FileHandler;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 
 public class Main {
+    static final Logger logger = Logger.getLogger(r"uno");
+    static {
+        logger.setUseParentHandlers(false);
+        try {
+            FileHandler handler = new FileHandler("uno.log", true);
+            handler.setFormatter(new SimpleFormatter());
+            logger.addHandler(handler);
+        } catch (Exception e) {
+            logger.setLevel(Level.OFF);
+        }
+    }
+
     static ArrayList<String> playerNames = new ArrayList<String>();
     static ArrayList<Boolean> humanPlayers = new ArrayList<Boolean>();
     static ArrayList<ArrayList<String>> hands = new ArrayList<ArrayList<String>>();
@@ -83,6 +99,7 @@ public class Main {
     }
 
     static void playGame() {
+        logger.info("Game start");
         deck.clear();
         String[] colors = {"R", "Y", "G", "B"};
         for (int c = 0; c < colors.length; c++) {
@@ -126,6 +143,7 @@ public class Main {
             guard++;
             String name = playerNames.get(currentPlayer);
             ArrayList<String> hand = hands.get(currentPlayer);
+            logger.info(name + "'s turn");
 
             if (!quiet) {
                 ConsoleUI.showTurn(upCard, calledColor, name, hand);
@@ -144,6 +162,7 @@ public class Main {
                 if (!quiet) {
                     System.out.println(name + " draws " + drawn);
                 }
+                logger.info(name + " drew " + drawn);
                 if (canPlay(drawn)) {
                     if (!humanPlayers.get(currentPlayer).booleanValue()) {
                         chosen = hand.size() - 1;
@@ -162,6 +181,7 @@ public class Main {
                     if (!quiet) {
                         System.out.println(name + " selected an invalid index and draws a penalty card.");
                     }
+                    logger.warning(name + " selected an invalid index");
                     hand.add(draw());
                     next();
                     continue;
@@ -174,6 +194,7 @@ public class Main {
                     if (!quiet) {
                         System.out.println(name + " tried illegal card " + card + " and draws a penalty card.");
                     }
+                    logger.warning(name + " tried illegal card " + card);
                     hand.add(draw());
                     next();
                     continue;
@@ -186,6 +207,7 @@ public class Main {
                 if (!quiet) {
                     System.out.println(name + " plays " + card);
                 }
+                logger.info(name + " played " + card);
 
                 if (card.equals("W") || card.equals("W4")) {
                     if (humanPlayers.get(currentPlayer).booleanValue()) {
@@ -215,6 +237,7 @@ public class Main {
                     if (!quiet) {
                         System.out.println(name + " wins and scores " + points);
                     }
+                    logger.info(name + " wins and scores " + points);
                     return;
                 }
 

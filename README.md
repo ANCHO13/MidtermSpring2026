@@ -40,6 +40,63 @@ draw draw a card
 scripts/test.sh
 ```
 
+## Maven Build
+
+Compile the project:
+
+```bash
+mvn clean compile
+```
+
+Run the JUnit test suite (`CardRulesTest`, ported from `Main.selfTest()`):
+
+```bash
+mvn test
+```
+
+Build the runnable fat jar (`target/uno.jar`):
+
+```bash
+mvn package
+```
+
+Run the packaged jar directly:
+
+```bash
+java -jar target/uno.jar
+```
+
+Same CLI flags as `scripts/run.sh` apply, e.g.:
+
+```bash
+java -jar target/uno.jar --bots 3 --games 5 --quiet
+java -jar target/uno.jar --human --bots 2 --games 1
+java -jar target/uno.jar --self-test
+```
+
+Game activity is also logged to `uno.log` (created in the working directory) in addition to the normal console output.
+
+## Docker
+
+Build the image (multi-stage: builds with Maven, runs on a JRE):
+
+```bash
+docker build -t uno .
+```
+
+Run the containerized game:
+
+```bash
+docker run --rm uno
+```
+
+Pass the same CLI flags after the image name:
+
+```bash
+docker run --rm uno --bots 3 --games 5 --quiet
+docker run --rm uno --self-test
+```
+
 ## Submission
 
 Submit your work through GitHub:
