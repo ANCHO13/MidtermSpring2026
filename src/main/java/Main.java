@@ -9,7 +9,7 @@ import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 
 public class Main {
-    static final Logger logger = Logger.getLogger(r"uno");
+    static final Logger logger = Logger.getLogger("uno");
     static {
         logger.setUseParentHandlers(false);
         try {
