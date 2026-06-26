@@ -76,6 +76,18 @@ java -jar target/uno.jar --self-test
 
 Game activity is also logged to `uno.log` (created in the working directory) in addition to the normal console output.
 
+## Persistence & Reports
+
+Each run persists its game/round/score history to an H2 database (`./data/uno.mv.db` by default) via Hibernate. View statistics with:
+
+```bash
+java -jar target/uno.jar --report recent
+java -jar target/uno.jar --report wins
+java -jar target/uno.jar --report highscores
+```
+
+See [docs/database.md](docs/database.md) for schema details, configuration overrides, and how persistence tests are isolated from the runtime database.
+
 ## Docker
 
 Build the image (multi-stage: builds with Maven, runs on a JRE):

@@ -1,3 +1,9 @@
+import com.uno.persistence.UnoPersistenceService;
+import com.uno.persistence.repository.HighScoreView;
+import com.uno.persistence.repository.RecentGameView;
+import com.uno.persistence.repository.WinCountView;
+
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -35,6 +41,11 @@ public class Main {
     static Random random = new Random();
     static Scanner scanner = new Scanner(System.in);
 
+    static int lastRoundWinner = -1;
+    static int lastRoundPoints = 0;
+    static ArrayList<Integer> roundWinnerIndexes = new ArrayList<Integer>();
+    static ArrayList<Integer> roundPoints = new ArrayList<Integer>();
+
     public static void main(String[] args) {
         int bots = 3;
         int games = 1;
@@ -55,8 +66,11 @@ public class Main {
             } else if (args[i].equals("--self-test")) {
                 selfTest();
                 return;
+            } else if (args[i].equals("--report") && i + 1 < args.length) {
+                printReport(args[++i]);
+                return;
             } else if (args[i].equals("--help")) {
-                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N]");
+                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N] [--report recent|wins|highscores]");
                 return;
             }
         }
@@ -69,16 +83,53 @@ public class Main {
             return;
         }
 
+        Instant sessionStartedAt = Instant.now();
+        roundWinnerIndexes.clear();
+        roundPoints.clear();
+
         for (int g = 1; g <= games; g++) {
             if (!quiet) {
                 System.out.println("\n=== Game " + g + " ===");
             }
             playGame();
+            roundWinnerIndexes.add(lastRoundWinner);
+            roundPoints.add(lastRoundPoints);
         }
 
         System.out.println("\nFinal scores:");
         for (int i = 0; i < playerNames.size(); i++) {
             System.out.println(playerNames.get(i) + ": " + scores[i]);
+        }
+
+        try {
+            new UnoPersistenceService().recordGameSession(
+                    playerNames, scores, roundWinnerIndexes, roundPoints, sessionStartedAt, Instant.now());
+        } catch (RuntimeException e) {
+            logger.warning("Failed to persist game session: " + e.getMessage());
+        }
+    }
+
+    static void printReport(String mode) {
+        UnoPersistenceService persistence = new UnoPersistenceService();
+        if (mode.equals("recent")) {
+            System.out.println("Recent games:");
+            for (RecentGameView game : persistence.findRecentGames(10)) {
+                System.out.println(game.gameId() + ": started " + game.startedAt()
+                        + ", ended " + game.endedAt() + ", rounds " + game.roundCount()
+                        + ", winner " + game.winnerName());
+            }
+        } else if (mode.equals("wins")) {
+            System.out.println("Win counts by player:");
+            for (WinCountView entry : persistence.winCountsByPlayer()) {
+                System.out.println(entry.playerName() + ": " + entry.wins());
+            }
+        } else if (mode.equals("highscores")) {
+            System.out.println("Highest round scores:");
+            for (HighScoreView entry : persistence.highestScores(10)) {
+                System.out.println(entry.playerName() + ": " + entry.points() + " (" + entry.roundEndedAt() + ")");
+            }
+        } else {
+            System.out.println("Unknown report: " + mode + " (expected recent, wins, or highscores)");
         }
     }
 
@@ -100,6 +151,8 @@ public class Main {
 
     static void playGame() {
         logger.info("Game start");
+        lastRoundWinner = -1;
+        lastRoundPoints = 0;
         deck.clear();
         String[] colors = {"R", "Y", "G", "B"};
         for (int c = 0; c < colors.length; c++) {
@@ -234,6 +287,8 @@ public class Main {
                         }
                     }
                     scores[currentPlayer] += points;
+                    lastRoundWinner = currentPlayer;
+                    lastRoundPoints = points;
                     if (!quiet) {
                         System.out.println(name + " wins and scores " + points);
                     }
