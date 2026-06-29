@@ -118,6 +118,7 @@ public class GameEngineTest {
         state.setCalledColor("");
         state.setCurrentPlayerIndex(0);
         players.get(0).getHand().addAll(Arrays.asList("B2"));
+        players.get(0).setUnoCalled(true); // not testing the UNO call here
         state.getDeck().addAll(Arrays.asList("G7"));
         GameEngine engine = engineFor(state, "0\n");
 
@@ -166,6 +167,7 @@ public class GameEngineTest {
         state.setCalledColor("");
         state.setCurrentPlayerIndex(0);
         players.get(0).getHand().addAll(Arrays.asList("B2"));
+        players.get(0).setUnoCalled(true); // not testing the UNO call here
         state.getDeck().addAll(Arrays.asList("G7"));
         GameEngine engine = engineFor(state);
 
@@ -185,6 +187,7 @@ public class GameEngineTest {
         state.setCalledColor("");
         state.setCurrentPlayerIndex(0);
         players.get(0).getHand().addAll(Arrays.asList("R9"));
+        players.get(0).setUnoCalled(true); // not testing the UNO call here
         players.get(1).getHand().addAll(Arrays.asList("R5", "B9", "GS", "W"));
         GameEngine engine = engineFor(state);
 
@@ -216,5 +219,78 @@ public class GameEngineTest {
         assertEquals(expectedPoints, result.getPoints());
         assertEquals(expectedPoints, players.get(result.getWinnerIndex()).getScore());
         assertTrue(players.get(result.getWinnerIndex()).getHand().isEmpty());
+    }
+
+    // --- integration-level checks: a real playOneTurn(), not just applyCardEffect() in isolation ---
+
+    @Test
+    void playingASkipCardSkipsTheNextPlayerInAFullTurn() {
+        List<Player> players = Arrays.asList(new Player("A", false), new Player("B", false), new Player("C", false));
+        GameState state = new GameState(players, new Random(1));
+        state.setUpCard("R5");
+        state.setCalledColor("");
+        state.setCurrentPlayerIndex(0);
+        players.get(0).getHand().addAll(Arrays.asList("RS", "B3"));
+        GameEngine engine = engineFor(state);
+
+        engine.playOneTurn();
+
+        assertEquals("RS", state.getUpCard());
+        assertEquals(2, state.getCurrentPlayerIndex());
+    }
+
+    @Test
+    void playingAWildAndChoosingAColorAffectsSubsequentLegality() {
+        List<Player> players = Arrays.asList(new Player("A", false), new Player("B", false));
+        GameState state = new GameState(players, new Random(1));
+        state.setUpCard("R5");
+        state.setCalledColor("");
+        state.setCurrentPlayerIndex(0);
+        players.get(0).getHand().addAll(Arrays.asList("W", "B3"));
+        GameEngine engine = engineFor(state);
+
+        engine.playOneTurn();
+
+        assertEquals("B", state.getCalledColor());
+        // upCard is now "W" itself (colorless), but the called color makes any
+        // blue card legal -- exactly the rule this is meant to characterize.
+        assertTrue(state.canPlay("B7"));
+    }
+
+    @Test
+    void playingADrawTwoFromHandForcesNextPlayerToDrawTwoAndLoseTurn() {
+        List<Player> players = Arrays.asList(new Player("A", false), new Player("B", false), new Player("C", false));
+        GameState state = new GameState(players, new Random(1));
+        state.setUpCard("R5");
+        state.setCalledColor("");
+        state.setCurrentPlayerIndex(0);
+        players.get(0).getHand().addAll(Arrays.asList("R+2", "B3"));
+        state.getDeck().addAll(Arrays.asList("Y1", "Y2"));
+        GameEngine engine = engineFor(state);
+
+        engine.playOneTurn();
+
+        assertEquals("R+2", state.getUpCard());
+        assertEquals(2, players.get(1).getHand().size());
+        assertEquals(2, state.getCurrentPlayerIndex());
+    }
+
+    @Test
+    void playingAWildDrawFourFromHandChoosesColorAndForcesNextPlayerToDrawFour() {
+        List<Player> players = Arrays.asList(new Player("A", false), new Player("B", false), new Player("C", false));
+        GameState state = new GameState(players, new Random(1));
+        state.setUpCard("R5");
+        state.setCalledColor("");
+        state.setCurrentPlayerIndex(0);
+        players.get(0).getHand().addAll(Arrays.asList("W4", "B3"));
+        state.getDeck().addAll(Arrays.asList("Y1", "Y2", "Y3", "Y4"));
+        GameEngine engine = engineFor(state);
+
+        engine.playOneTurn();
+
+        assertEquals("W4", state.getUpCard());
+        assertEquals("B", state.getCalledColor());
+        assertEquals(4, players.get(1).getHand().size());
+        assertEquals(2, state.getCurrentPlayerIndex());
     }
 }

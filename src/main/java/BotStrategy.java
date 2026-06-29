@@ -17,6 +17,11 @@ public class BotStrategy {
             return skip;
         }
 
+        int reverse = findPlayableCardByRank(hand, "REVERSE", upCard, calledColor);
+        if (reverse != -1) {
+            return reverse;
+        }
+
         int number = findPlayableCardByRank(hand, "NUMBER", upCard, calledColor);
         if (number != -1) {
             return number;

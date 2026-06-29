@@ -26,10 +26,6 @@ public class GameEngine {
         this.scanner = scanner;
     }
 
-    public GameState getState() {
-        return state;
-    }
-
     public RoundResult playRound() {
         logger.info("Game start");
         setUpDeckAndDeal();
@@ -49,13 +45,14 @@ public class GameEngine {
     }
 
     /**
-     * Sets up a fresh shuffled deck, deals 7 cards to each player, and flips the
-     * first non-wild up card.
+     * Builds one full, unshuffled classic 108-card UNO deck: 4 colors x (one 0,
+     * two each of 1-9, two Skip, two Reverse, two Draw Two) + 4 Wild + 4 Wild
+     * Draw Four. Package-visible and side-effect-free (returns a new list rather
+     * than mutating GameState) specifically so deck composition is testable
+     * directly, without dealing or shuffling getting in the way.
      */
-    private void setUpDeckAndDeal() {
-        List<Player> players = state.getPlayers();
-        ArrayList<String> deck = state.getDeck();
-        deck.clear();
+    static ArrayList<String> buildFreshDeck() {
+        ArrayList<String> deck = new ArrayList<String>();
         String[] colors = {"R", "Y", "G", "B"};
         for (int c = 0; c < colors.length; c++) {
             deck.add(colors[c] + "0");
@@ -74,6 +71,18 @@ public class GameEngine {
             deck.add("W");
             deck.add("W4");
         }
+        return deck;
+    }
+
+    /**
+     * Sets up a fresh shuffled deck, deals 7 cards to each player, and flips the
+     * first non-wild up card.
+     */
+    private void setUpDeckAndDeal() {
+        List<Player> players = state.getPlayers();
+        ArrayList<String> deck = state.getDeck();
+        deck.clear();
+        deck.addAll(buildFreshDeck());
         Collections.shuffle(deck, random);
         state.getDiscard().clear();
         for (Player player : players) {
@@ -105,6 +114,8 @@ public class GameEngine {
         String name = player.getName();
         ArrayList<String> hand = player.getHand();
         logger.info(name + "'s turn");
+
+        checkMissedUnoCall(player);
 
         if (!quiet) {
             ConsoleUI.showTurn(state.getUpCard(), state.getCalledColor(), name, hand);
@@ -176,8 +187,8 @@ public class GameEngine {
             }
         }
 
-        if (hand.size() == 1 && !quiet) {
-            ConsoleUI.showUno(name);
+        if (hand.size() == 1) {
+            handleUnoCallOpportunity(player);
         }
 
         if (hand.size() == 0) {
@@ -192,6 +203,41 @@ public class GameEngine {
 
         applyCardEffect(card);
         return null;
+    }
+
+    /**
+     * Timing rule for the missed-UNO penalty: a player who ended a previous turn
+     * with exactly one card and never called UNO is penalized at the start of their
+     * next turn, as long as they still hold exactly one card. Package-visible for
+     * the same reason as applyCardEffect/playOneTurn -- direct testability.
+     */
+    void checkMissedUnoCall(Player player) {
+        if (player.getHand().size() == 1 && !player.hasCalledUno()) {
+            player.getHand().add(state.draw());
+            player.getHand().add(state.draw());
+            if (!quiet) {
+                ConsoleUI.showMissedUnoPenalty(player.getName());
+            }
+            logger.warning(player.getName() + " missed the UNO call and drew a penalty");
+        }
+    }
+
+    /**
+     * Called right after a play leaves a player with exactly one card. Bots always
+     * call automatically (documented simplification); humans are prompted and may
+     * fail to call, in which case checkMissedUnoCall penalizes them on their next turn.
+     */
+    private void handleUnoCallOpportunity(Player player) {
+        boolean called;
+        if (player.isHuman()) {
+            called = ConsoleUI.askUnoCall(scanner);
+        } else {
+            called = true;
+        }
+        player.setUnoCalled(called);
+        if (called && !quiet) {
+            ConsoleUI.showUno(player.getName());
+        }
     }
 
     private int scoreOpponentsHands(int winnerIndex) {

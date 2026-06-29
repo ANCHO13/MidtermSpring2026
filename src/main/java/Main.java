@@ -28,9 +28,13 @@ public class Main {
 
     static Scanner scanner = new Scanner(System.in);
 
+    static final int DEFAULT_TARGET_SCORE = 500;
+    static final int MAX_ROUNDS_SAFETY_CAP = 1000;
+
     public static void main(String[] args) {
         int bots = 3;
         int games = 1;
+        int target = 0;
         boolean human = false;
         boolean quiet = false;
         long seed = System.currentTimeMillis();
@@ -40,6 +44,8 @@ public class Main {
                 bots = Integer.parseInt(args[++i]);
             } else if (args[i].equals("--games") && i + 1 < args.length) {
                 games = Integer.parseInt(args[++i]);
+            } else if (args[i].equals("--target")) {
+                target = (i + 1 < args.length && args[i + 1].matches("\\d+")) ? Integer.parseInt(args[++i]) : DEFAULT_TARGET_SCORE;
             } else if (args[i].equals("--human")) {
                 human = true;
             } else if (args[i].equals("--quiet")) {
@@ -53,7 +59,7 @@ public class Main {
                 printReport(args[++i]);
                 return;
             } else if (args[i].equals("--help")) {
-                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N] [--report recent|wins|highscores]");
+                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--target [N]] [--human] [--quiet] [--seed N] [--report recent|wins|highscores]");
                 return;
             }
         }
@@ -69,27 +75,71 @@ public class Main {
         GameEngine engine = new GameEngine(state, random, quiet, logger, scanner);
 
         Instant sessionStartedAt = Instant.now();
+        List<RoundResult> results;
+        if (target > 0) {
+            results = playToTarget(engine, players, target, MAX_ROUNDS_SAFETY_CAP, quiet);
+        } else {
+            results = playFixedRounds(engine, games, quiet);
+        }
+
         ArrayList<Integer> roundWinnerIndexes = new ArrayList<Integer>();
         ArrayList<Integer> roundPoints = new ArrayList<Integer>();
-
-        for (int g = 1; g <= games; g++) {
-            if (!quiet) {
-                ConsoleUI.showGameHeader(g);
-            }
-            RoundResult result = engine.playRound();
+        for (RoundResult result : results) {
             roundWinnerIndexes.add(result.getWinnerIndex());
             roundPoints.add(result.getPoints());
         }
 
         ConsoleUI.showFinalScores(players);
 
+        if (target > 0 && !results.isEmpty()) {
+            RoundResult last = results.get(results.size() - 1);
+            if (last.getWinnerIndex() >= 0 && players.get(last.getWinnerIndex()).getScore() >= target) {
+                ConsoleUI.showTargetReached(players.get(last.getWinnerIndex()).getName(),
+                        players.get(last.getWinnerIndex()).getScore(), target);
+            }
+        }
+
         persistSession(players, roundWinnerIndexes, roundPoints, sessionStartedAt);
+    }
+
+    static List<RoundResult> playFixedRounds(GameEngine engine, int games, boolean quiet) {
+        List<RoundResult> results = new ArrayList<RoundResult>();
+        for (int g = 1; g <= games; g++) {
+            if (!quiet) {
+                ConsoleUI.showGameHeader(g);
+            }
+            results.add(engine.playRound());
+        }
+        return results;
+    }
+
+    /**
+     * Plays rounds until some player's cumulative score reaches or exceeds target,
+     * or a safety cap of maxRounds is reached (guarding against a misconfigured
+     * non-positive target looping forever, mirroring GameEngine's own per-round
+     * turn-count safety limit). Package-visible and dependent only on its
+     * parameters -- testable directly, without going through argument parsing
+     * or console input.
+     */
+    static List<RoundResult> playToTarget(GameEngine engine, List<Player> players, int target, int maxRounds, boolean quiet) {
+        List<RoundResult> results = new ArrayList<RoundResult>();
+        for (int round = 1; round <= maxRounds; round++) {
+            if (!quiet) {
+                ConsoleUI.showGameHeader(round);
+            }
+            RoundResult result = engine.playRound();
+            results.add(result);
+            if (result.getWinnerIndex() >= 0 && players.get(result.getWinnerIndex()).getScore() >= target) {
+                break;
+            }
+        }
+        return results;
     }
 
     private static void persistSession(List<Player> players, ArrayList<Integer> roundWinnerIndexes,
             ArrayList<Integer> roundPoints, Instant sessionStartedAt) {
         ArrayList<String> playerNames = new ArrayList<String>();
-        int[] scores = new int[10];
+        int[] scores = new int[players.size()];
         for (int i = 0; i < players.size(); i++) {
             playerNames.add(players.get(i).getName());
             scores[i] = players.get(i).getScore();

@@ -45,6 +45,20 @@ public class ConsoleUI {
         System.out.println(playerName + " says UNO!");
     }
 
+    public static void showMissedUnoPenalty(String playerName) {
+        System.out.println(playerName + " forgot to call UNO and draws two penalty cards.");
+    }
+
+    public static boolean askUnoCall(Scanner scanner) {
+        System.out.print("You have one card left. Type UNO to call it: ");
+        String input = scanner.nextLine().trim();
+        return input.equalsIgnoreCase("uno");
+    }
+
+    public static void showTargetReached(String playerName, int score, int target) {
+        System.out.println("\n" + playerName + " reaches the target score (" + score + " >= " + target + ") and wins the game!");
+    }
+
     public static void showWin(String playerName, int points) {
         System.out.println(playerName + " wins and scores " + points);
     }

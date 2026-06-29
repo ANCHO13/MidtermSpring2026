@@ -6,6 +6,7 @@ public class Player {
     private final boolean human;
     private final ArrayList<String> hand = new ArrayList<String>();
     private int score = 0;
+    private boolean unoCalled = false;
 
     public Player(String name, boolean human) {
         this.name = name;
@@ -30,5 +31,13 @@ public class Player {
 
     public void addScore(int points) {
         score += points;
+    }
+
+    public boolean hasCalledUno() {
+        return unoCalled;
+    }
+
+    public void setUnoCalled(boolean unoCalled) {
+        this.unoCalled = unoCalled;
     }
 }

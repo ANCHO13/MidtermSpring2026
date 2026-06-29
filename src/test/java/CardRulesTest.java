@@ -72,6 +72,11 @@ public class CardRulesTest {
     }
 
     @Test
+    void isLegalWild() {
+        assertTrue(CardRules.isLegal("W", "R9", ""));
+    }
+
+    @Test
     void isLegalWildDrawFour() {
         assertTrue(CardRules.isLegal("W4", "R9", ""));
     }

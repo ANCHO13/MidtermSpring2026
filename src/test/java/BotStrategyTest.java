@@ -35,6 +35,15 @@ public class BotStrategyTest {
     }
 
     @Test
+    void prefersReverseOverPlainNumberWhenBothLegal() {
+        ArrayList<String> hand = new ArrayList<String>();
+        hand.add("R5");
+        hand.add("RR");
+
+        assertEquals(1, BotStrategy.chooseCard(hand, "R9", ""));
+    }
+
+    @Test
     void fallsBackToWildWhenNothingElseIsLegal() {
         ArrayList<String> hand = new ArrayList<String>();
         hand.add("B3");
